@@ -123,6 +123,7 @@ function sendToAPI(body) {
 (function() {
   const roles = [
     'Embedded Firmware Engineer',
+    'Embedded Systems Engineer',
     'PCB Designer',
     'IoT Developer',
     'Medical Device Firmware',
