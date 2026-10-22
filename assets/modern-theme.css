@@ -244,8 +244,21 @@ body::before {
   to   { transform: translate(-3rem, 2rem) scale(1.08); }
 }
 
+.home__3d-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  opacity: 0.55;
+  pointer-events: auto;
+}
+
 .home__container,
 .home__content { position: relative; z-index: 1; }
+
+.home__container { pointer-events: none; }
+.home__container a,
+.home__container button,
+.home__container .home__card { pointer-events: auto; }
 
 .home__eyebrow {
   display: inline-flex;
