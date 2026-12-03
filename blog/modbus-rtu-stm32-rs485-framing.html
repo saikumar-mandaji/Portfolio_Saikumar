@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Modbus RTU on a Bare STM32F103: CRC, IDLE-Line Framing and the RS-485 DE Pin | Saikumar Mandaji</title>
+  <meta name="description" content="A register-level Modbus RTU stack on STM32F103 + MAX485: CRC-16/MODBUS, using the USART IDLE flag for frame boundaries (and how it differs from the 3.5-character rule), and DE timing with TXE vs TC.">
+  <meta name="author" content="Saikumar Mandaji">
+  <link rel="canonical" href="https://saikumar-mandaji.github.io/Portfolio_Saikumar/blog/modbus-rtu-stm32-rs485-framing.html">
+  <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Modbus RTU on a Bare STM32F103: Framing and RS-485 Timing">
+  <meta property="og:description" content="CRC-16/MODBUS, IDLE-line framing vs the 3.5-character rule, and why DE must wait for TC, not TXE.">
+  <meta property="og:url" content="https://saikumar-mandaji.github.io/Portfolio_Saikumar/blog/modbus-rtu-stm32-rs485-framing.html">
+  <meta property="og:image" content="https://saikumar-mandaji.github.io/Portfolio_Saikumar/assets/img/og-cover.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"BlogPosting","headline":"Modbus RTU on a Bare STM32F103: CRC, IDLE-Line Framing and the RS-485 DE Pin","datePublished":"2026-12-04","author":{"@type":"Person","name":"Saikumar Mandaji","url":"https://saikumar-mandaji.github.io/Portfolio_Saikumar/"},"image":"https://saikumar-mandaji.github.io/Portfolio_Saikumar/assets/img/og-cover.png","mainEntityOfPage":"https://saikumar-mandaji.github.io/Portfolio_Saikumar/blog/modbus-rtu-stm32-rs485-framing.html"}
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="post.css">
+</head>
+<body>
+  <nav class="topbar">
+    <a href="../index.html#blog">&larr; All posts</a>
+    <a href="../index.html">Saikumar Mandaji</a>
+  </nav>
+
+  <article>
+    <div class="post__tags"><span>Modbus</span><span>RS-485</span><span>STM32</span></div>
+    <h1>Modbus RTU on a Bare STM32F103: CRC, IDLE-Line Framing and the RS-485 DE Pin</h1>
+    <p class="post__meta">Saikumar Mandaji · December 4, 2026 · 7 min read · Code: <a href="https://github.com/saikumar-mandaji/modbus-rtu">modbus-rtu</a></p>
+
+    <p>Modbus RTU looks trivial on paper: a slave address, a function code, some data and a CRC. In practice, most field bugs come from three places the spec only describes in passing: <strong>the CRC's byte order</strong>, <strong>where one frame ends and the next begins</strong>, and <strong>when to release the RS-485 driver</strong>.</p>
+    <p>I wrote <a href="https://github.com/saikumar-mandaji/modbus-rtu">modbus-rtu</a>, a master and slave stack for STM32F103 + MAX485 with no protocol library and no HAL, to get all three right at the register level.</p>
+
+    <div class="callout"><p><strong>Status:</strong> the CRC and PDU encode/decode code is host-tested in CI and cross-checked against an independent Python reference, and the firmware cross-compiles for the Blue Pill. The USART/RS-485 driver below has not yet been run on a physical two-board bus. A logic-analyser capture of DE against TX is the next milestone.</p></div>
+
+    <h2>The frame</h2>
+<pre><code>| slave addr | function | data ...  | CRC lo | CRC hi |
+|   1 byte   |  1 byte  | 0..252 B  |  1 B   |  1 B   |</code></pre>
+    <p>The stack implements Read Coils (0x01), Read Holding Registers (0x03), Write Single Coil (0x05) and Write Single Register (0x06), in both master (request builder and response parser) and slave (request handler and register map) roles.</p>
+
+    <h2>1. CRC-16/MODBUS, and the byte order trap</h2>
+    <p>The CRC is the reflected polynomial 0xA001 (0x8005 bit-reversed), with an initial value of 0xFFFF and no final XOR:</p>
+<pre><code>uint16_t mb_crc16(const uint8_t *data, size_t len)
+{
+    uint16_t crc = 0xFFFF;
+    for (size_t i = 0; i &lt; len; i++) {
+        crc ^= (uint16_t)data[i];
+        for (int bit = 0; bit &lt; 8; bit++) {
+            crc = (crc &amp; 1u) ? (uint16_t)((crc &gt;&gt; 1) ^ 0xA001) : (uint16_t)(crc &gt;&gt; 1);
+        }
+    }
+    return crc;
+}</code></pre>
+    <p>The trap: Modbus sends <em>register values</em> big-endian, but sends the <em>CRC</em> <strong>low byte first</strong>. Mixing those up is the most common reason a "correct" CRC gets rejected.</p>
+    <p>A useful sanity check is the textbook request "read 10 holding registers from address 0 on slave 1", which is <code>01 03 00 00 00 0A</code> followed by CRC bytes <code>C5 CD</code> on the wire. The host tests use vectors computed by a separate Python implementation rather than values typed from memory.</p>
+    <p>On the slave side, a neat shortcut is to run the CRC over the <em>whole</em> received frame including its two CRC bytes. A valid frame gives 0x0000.</p>
+
+    <h2>2. Where does a frame end?</h2>
+    <p>RTU has no start or end markers. The spec defines a frame boundary as <strong>at least 3.5 character times of silence</strong>, and says a gap of more than 1.5 character times <em>inside</em> a frame makes it invalid. At 9600 baud with 11-bit characters, 3.5 characters is about 4 ms.</p>
+    <p>The usual implementation re-arms a hardware timer on every received byte. This stack instead uses the STM32 USART's <strong>IDLE-line flag</strong>, which the hardware sets once the RX line has been idle for one full character time after the last byte:</p>
+<pre><code>void USART1_IRQHandler(void)
+{
+    uint32_t sr = USART1_SR;
+    if (sr &amp; USART_SR_RXNE) {
+        uint8_t byte = (uint8_t)USART1_DR;
+        if (rx_len &lt; sizeof(rx_buf)) rx_buf[rx_len++] = byte;
+    }
+    if (sr &amp; USART_SR_IDLE) {
+        (void)USART1_DR;        /* IDLE clears by reading SR, then DR */
+        if (rx_len &gt; 0) frame_ready = true;
+    }
+}</code></pre>
+    <p>Two things are worth knowing about this approach.</p>
+    <ul>
+      <li><strong>Clearing IDLE is a two-step read.</strong> On the F1 there's no write-to-clear bit. You read <code>SR</code> (already done at the top of the ISR) and then <code>DR</code>. Forget the <code>DR</code> read and the interrupt fires forever.</li>
+      <li><strong>It isn't the spec's 3.5T rule.</strong> IDLE fires after about <em>one</em> character of silence. That's shorter than 3.5T, and even shorter than the 1.5T gap the spec tolerates inside a frame. With a well-behaved sender that transmits each frame back-to-back, it works and needs no timer. But a slow or USB-serial master that pauses mid-frame for more than one character time will have its frame <em>split in two</em>, and both halves will fail their CRC.</li>
+    </ul>
+    <p>The trade-off is worth stating plainly. IDLE-line framing is simpler and needs no timer, and it's fine for a bus you control. For strict compliance with arbitrary masters, use a timer-based 3.5T detector, or on newer STM32s (F7, G0, H7 and others) the USART's built-in <strong>receiver timeout</strong> (<code>RTOR</code>), which you can set to exactly 3.5 characters' worth of bits.</p>
+
+    <h2>3. Releasing the RS-485 driver: TXE is not enough</h2>
+    <p>With a MAX485, one GPIO drives DE and /RE together: high to transmit, low to listen. The classic bug is releasing it too early:</p>
+<pre><code>void mb_hw_send_frame(const uint8_t *frame, size_t len)
+{
+    de_re_set(true);
+    for (size_t i = 0; i &lt; len; i++) {
+        while (!(USART1_SR &amp; USART_SR_TXE)) { }   /* data register empty */
+        USART1_DR = frame[i];
+    }
+    while (!(USART1_SR &amp; USART_SR_TC)) { }        /* last bit actually left */
+    de_re_set(false);
+}</code></pre>
+    <p><code>TXE</code> only means the <em>data register</em> is free. The last byte is still being clocked out of the shift register. If you drop DE on <code>TXE</code>, you cut off the end of your own frame, usually the CRC's high byte, and the slave rejects every request. You must wait for <code>TC</code> (transmission complete).</p>
+    <p>Tying /RE to DE also means the node doesn't hear its own echo while transmitting, so the RX buffer only ever holds the other side's frames.</p>
+
+    <h2>4. Getting the baud rate exactly right</h2>
+    <p>The F1's <code>BRR</code> is a 12.4 fixed-point divider. At 72 MHz APB2 and 9600 baud, USARTDIV = 72,000,000 / (16 × 9600) = 468.75. The mantissa is 468 (0x1D4) and the fraction is 0.75 × 16 = 12 (0xC), so <code>BRR = 0x1D4C</code>. Getting this wrong by a fraction shows up as intermittent CRC errors at higher baud rates, which looks exactly like a noise problem.</p>
+
+    <h2>Known limitations, and what's next</h2>
+    <ul>
+      <li><strong>Single RX buffer.</strong> If a new frame starts arriving before the main loop has copied out the previous one, the two can collide. Double-buffering (swapping buffers in the IDLE handler) is the fix.</li>
+      <li><strong>Blocking transmit.</strong> This is fine for a simple poller. A real product would transmit with DMA, and drop DE from the TC interrupt.</li>
+      <li><strong>Hardware validation.</strong> Next is two Blue Pills on a terminated bus, with a logic analyser on TX and DE to confirm DE drops after the final stop bit and not before.</li>
+    </ul>
+
+    <div class="post__footer">
+      Source, wiring and verification notes: <a href="https://github.com/saikumar-mandaji/modbus-rtu">github.com/saikumar-mandaji/modbus-rtu</a>.<br>
+      Questions or corrections? <a href="mailto:mandajisaikumar@gmail.com">mandajisaikumar@gmail.com</a>
+    </div>
+  </article>
+</body>
+</html>

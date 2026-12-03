@@ -715,13 +715,13 @@
           </div>
         </div>
 
-        <!-- 13. ECG Monitoring -->
+        <!-- 13. CardioStream -->
         <div class="project__card card-item" data-category="medical">
           <div class="project__header">
             <span class="project__badge badge--medical">Medical</span>
             <span class="project__nda">&#128274; Under NDA</span>
           </div>
-          <h3 class="project__title">ECG Monitoring System</h3>
+          <h3 class="project__title">CardioStream</h3>
           <p class="project__desc">nRF52840 acquiring ECG at 500 SPS via AD8232 + ADC. Lead-off detection (LOD± pins) prevents false arrhythmia detection from disconnected electrodes. 0.05Hz high-pass firmware filter removes baseline wander without distorting QRS. MAX30100 on I²C runs interrupt-driven alongside timer-based ECG sampling.</p>
           <div class="project__tags">
             <span>nRF52840</span><span>AD8232</span><span>MAX30100</span>
@@ -803,6 +803,42 @@
       <span class="section__subtitle">Insights from the field</span>
 
       <div class="blog__grid container">
+        <a class="blog__card card-item oss__card" href="blog/nrf54l15-arduino-core-serial-bring-up.html">
+          <div class="blog__header">
+            <span class="blog__tag tag--ble">nRF54L15 · Bring-up</span>
+            <span class="blog__read-time"><i class="uil uil-clock"></i> 9 min read</span>
+          </div>
+          <h3 class="blog__title">Four Bugs Behind One Silent Serial Port on the nRF54L15</h3>
+          <p class="blog__excerpt">Wrong UART, a DTR-gated debugger bridge, EasyDMA and flash, a receiver never enabled, and interrupt vectors that no compile check could catch.</p>
+        </a>
+
+        <a class="blog__card card-item oss__card" href="blog/cortex-m3-rtos-context-switch-from-scratch.html">
+          <div class="blog__header">
+            <span class="blog__tag tag--rtos">RTOS</span>
+            <span class="blog__read-time"><i class="uil uil-clock"></i> 8 min read</span>
+          </div>
+          <h3 class="blog__title">Inside a Cortex-M3 Context Switch: A Tiny RTOS From Scratch</h3>
+          <p class="blog__excerpt">PendSV, the fabricated initial stack frame, an O(1) bitmap scheduler and sleep that survives tick wraparound.</p>
+        </a>
+
+        <a class="blog__card card-item oss__card" href="blog/modbus-rtu-stm32-rs485-framing.html">
+          <div class="blog__header">
+            <span class="blog__tag tag--tools">Industrial</span>
+            <span class="blog__read-time"><i class="uil uil-clock"></i> 7 min read</span>
+          </div>
+          <h3 class="blog__title">Modbus RTU on a Bare STM32F103: Framing and RS-485 Timing</h3>
+          <p class="blog__excerpt">CRC byte order, IDLE-line framing versus the 3.5-character rule, and why DE must wait for TC, not TXE.</p>
+        </a>
+
+        <a class="blog__card card-item oss__card" href="blog/lorawan-crypto-from-scratch.html">
+          <div class="blog__header">
+            <span class="blog__tag tag--iot">LoRaWAN</span>
+            <span class="blog__read-time"><i class="uil uil-clock"></i> 7 min read</span>
+          </div>
+          <h3 class="blog__title">LoRaWAN Crypto From Scratch: MIC, Encryption and a One-Shift Bug</h3>
+          <p class="blog__excerpt">The B0 block and AES-CMAC MIC, the payload keystream, published test vectors, and a bug only the spec could catch.</p>
+        </a>
+
 
         <!-- Blog 1 -->
         <article class="blog__card card-item">
@@ -870,12 +906,13 @@
             <p>The AD8232 is a single-chip ECG front-end that handles instrumentation amplifier, right-leg drive, and high-pass filter in one package. But clean ECG output requires careful system design around it.</p>
             <p><strong>Design considerations:</strong></p>
             <ul>
-              <li><strong>Sampling rate</strong> — ECG requires minimum 250 SPS for accurate QRS detection. At 500 SPS you get comfortable headroom. Using Raspberry Pi's ADC (via ADS1015/MCP3008) limits you — use ADS1115 at 860 SPS for better resolution.</li>
-              <li><strong>Lead-off detection</strong> — AD8232 provides LOD+ and LOD- outputs. Poll these before processing samples. Attempting to detect heartbeats with disconnected leads produces noise that looks like arrhythmia.</li>
-              <li><strong>Baseline wander</strong> — movement artifacts and breathing cause slow baseline drift. A high-pass filter at 0.05Hz in firmware removes this without distorting the QRS complex.</li>
+              <li><strong>Sampling rate</strong> — 500 SPS leaves comfortable headroom to capture the waveform shape cleanly. With an external ADC (a Raspberry Pi has no built-in ADC), check it can sustain the rate: the ADS1115 tops out at 860 SPS.</li>
+              <li><strong>Lead-off detection</strong> — AD8232 provides LOD+ and LOD- outputs. Poll them and flag or drop samples taken while a lead is off; with a disconnected electrode the ADC is only reading noise.</li>
+              <li><strong>Baseline wander</strong> — movement and breathing cause slow baseline drift. A 0.05 Hz high-pass filter in firmware removes the drift while keeping the low-frequency content of the waveform.</li>
               <li><strong>Power supply noise</strong> — the AD8232 is sensitive to power rail noise. Decouple with 100nF ceramic + 10µF electrolytic close to the VCC pin. Use a dedicated 3.3V LDO if possible.</li>
               <li><strong>MAX30100 integration</strong> — combining SpO₂ (MAX30100) with ECG (AD8232) on the same device requires careful I2C timing. Run MAX30100 interrupt-driven and ADC sampling on a separate timer to avoid interference.</li>
             </ul>
+            <p><em>This was an engineering prototype for signal acquisition, not a diagnostic device.</em></p>
             <p><strong>Key insight:</strong> ECG is 99% analog design and 1% digital processing. Spending time on PCB layout (ground planes, lead routing, shielding) gives better results than any digital filter.</p>
           </div>
 

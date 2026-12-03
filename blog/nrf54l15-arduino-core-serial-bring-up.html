@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Four Bugs Behind One Silent Serial Port: Bringing Up an Arduino Core on the nRF54L15 | Saikumar Mandaji</title>
+  <meta name="description" content="What it took to get Serial working on a new Arduino core for the Nordic nRF54L15: wrong UART instance, a DTR-gated debugger bridge, EasyDMA and flash, and a receiver that was never enabled.">
+  <meta name="author" content="Saikumar Mandaji">
+  <link rel="canonical" href="https://saikumar-mandaji.github.io/Portfolio_Saikumar/blog/nrf54l15-arduino-core-serial-bring-up.html">
+  <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Four Bugs Behind One Silent Serial Port (nRF54L15)">
+  <meta property="og:description" content="Bringing up Serial on a new Arduino core for the Nordic nRF54L15, and the interrupt-vector bug no compile check could catch.">
+  <meta property="og:url" content="https://saikumar-mandaji.github.io/Portfolio_Saikumar/blog/nrf54l15-arduino-core-serial-bring-up.html">
+  <meta property="og:image" content="https://saikumar-mandaji.github.io/Portfolio_Saikumar/assets/img/og-cover.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"BlogPosting","headline":"Four Bugs Behind One Silent Serial Port: Bringing Up an Arduino Core on the nRF54L15","datePublished":"2026-12-04","author":{"@type":"Person","name":"Saikumar Mandaji","url":"https://saikumar-mandaji.github.io/Portfolio_Saikumar/"},"image":"https://saikumar-mandaji.github.io/Portfolio_Saikumar/assets/img/og-cover.png","mainEntityOfPage":"https://saikumar-mandaji.github.io/Portfolio_Saikumar/blog/nrf54l15-arduino-core-serial-bring-up.html"}
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="post.css">
+</head>
+<body>
+  <nav class="topbar">
+    <a href="../index.html#blog">&larr; All posts</a>
+    <a href="../index.html">Saikumar Mandaji</a>
+  </nav>
+
+  <article>
+    <div class="post__tags"><span>nRF54L15</span><span>Bring-up</span><span>Debugging</span></div>
+    <h1>Four Bugs Behind One Silent Serial Port: Bringing Up an Arduino Core on the nRF54L15</h1>
+    <p class="post__meta">Saikumar Mandaji · December 4, 2026 · 9 min read · Code: <a href="https://github.com/saikumar-mandaji/arduino-nrf54">arduino-nrf54</a></p>
+
+    <p>The nRF54L15 is Nordic's newest Cortex-M33 BLE SoC, and when I started there was no Arduino core for it. So I wrote one, <a href="https://github.com/saikumar-mandaji/arduino-nrf54">arduino-nrf54</a>, directly on Nordic's <code>nrfx</code> HAL and CMSIS, with no Zephyr underneath. Ordinary <code>setup()</code>/<code>loop()</code> sketches, <code>Serial</code>, <code>SPI</code>, <code>Wire</code>, <code>analogWrite()</code>.</p>
+
+    <p>Everything compiled and linked cleanly for weeks. Then I put it on a real nRF54L15-DK, and <code>Serial.println("hello")</code> printed nothing at all.</p>
+
+    <p>It turned out to be four separate bugs stacked on top of each other, plus a fifth, worse one hiding in the interrupt vectors. None of them would ever show up in a build log. This post walks through each one, because every one is a trap you can hit on any new MCU.</p>
+
+    <h2>Bug 1: the wrong UART, on guessed pins</h2>
+    <p>My first version used <code>UARTE30</code> on P0.00/P0.01. An earlier attempt with <code>UARTE20</code> had "failed", so I'd moved on. But that earlier attempt had used pins I guessed (P1.00/P1.01), so the failure proved nothing about the instance.</p>
+    <p>The authoritative answer is in the board's Zephyr devicetree, not in a forum post. The DK's <code>nrf54l15dk_nrf54l_05_10_15_cpuapp_common.dtsi</code> sets <code>zephyr,console = &amp;uart20</code>, and the matching pinctrl file puts <code>uart20</code> on <strong>TX = P1.04, RX = P1.05</strong>. Those are the pins physically routed to the on-board debugger's virtual COM port.</p>
+    <div class="callout"><p><strong>Lesson:</strong> when bringing up a new board, take pin assignments from the vendor's own devicetree or schematic, never from memory. A failed test on a guessed pin tells you nothing about the peripheral.</p></div>
+
+    <h2>Bug 2: the debugger bridge was holding the line in tri-state</h2>
+    <p>With the right instance and pins, automated scripts still saw zero bytes. The answer was in Nordic's nRF54L15-DK hardware user guide: the on-board interface MCU routes the UART through analog switches that are <strong>only closed when the host terminal asserts DTR</strong>. Nordic's own Serial Terminal app asserts DTR, so it worked there. My scripts didn't, so they saw silence even when the firmware was transmitting perfectly.</p>
+    <p>No firmware change was needed, just <code>DtrEnable = true</code> on the host side (<code>dsrdtr</code>/<code>dtr</code> in pyserial). I also learned that on my unit the <code>UARTE20</code> bridge enumerated as the <em>second</em> virtual COM port, not the first.</p>
+
+    <h2>Bug 3: EasyDMA can't read from flash</h2>
+    <p>Even with DTR asserted, <code>Serial.print("literal")</code> sent nothing, while <code>Serial.write('x')</code> worked. The difference is <em>where the bytes live</em>.</p>
+    <p>The UARTE peripheral transmits with EasyDMA, and EasyDMA can only read from Data RAM. nrfx checks this, and silently rejects any buffer outside SRAM:</p>
+<pre><code>/* nrfx: hal/nrf_common.h (the branch used on nRF54L15) */
+NRF_STATIC_INLINE bool nrf_dma_accessible_check(void const *p_reg,
+                                                void const *p_object)
+{
+    (void)p_reg;
+    return ((((uint32_t)p_object) &amp; 0xE0000000u) == 0x20000000u);
+}</code></pre>
+    <p>A string literal sits in flash. My <code>HardwareSerial::write(const uint8_t*, size_t)</code> override passed the caller's pointer straight to <code>nrfx_uarte_tx()</code>, so every <code>print</code> of a literal failed per call with <code>-EINVAL</code>, which nothing checked. A single <code>write(uint8_t)</code> worked because its byte is a stack variable, which is in RAM.</p>
+    <p>The fix stages every write through a small RAM buffer, so it no longer matters where the caller's data lives:</p>
+<pre><code>size_t HardwareSerial::write(const uint8_t *buffer, size_t size)
+{
+    static uint8_t s_tx_ram_buf[32];      /* EasyDMA-reachable */
+    size_t written = 0;
+
+    while (written &lt; size) {
+        size_t chunk = size - written;
+        if (chunk &gt; sizeof(s_tx_ram_buf)) chunk = sizeof(s_tx_ram_buf);
+        memcpy(s_tx_ram_buf, buffer + written, chunk);
+
+        if (nrfx_uarte_tx(&amp;s_uarte, s_tx_ram_buf, chunk,
+                          NRFX_UARTE_TX_BLOCKING) != 0) {
+            return written;               /* report what actually went out */
+        }
+        written += chunk;
+    }
+    return written;
+}</code></pre>
+    <div class="callout"><p><strong>Lesson:</strong> on any DMA-driven peripheral, check which memory regions the DMA engine can actually reach. "Works with a variable, fails with a constant" is the classic symptom.</p></div>
+
+    <h2>Bug 4: the receiver was never switched on</h2>
+    <p>TX worked now, but RX never received a byte. Reading the <code>PSEL.RXD</code> register over SWD showed <code>0xFFFFFFFF</code>, meaning the RX pin was disconnected. I was calling <code>nrfx_uarte_rx_buffer_set()</code>, which I assumed started reception. It doesn't.</p>
+    <p>The nrfx documentation for <code>nrfx_uarte_rx_enable()</code> spells out the real sequence. You enable the receiver; that fires <code>NRFX_UARTE_EVT_RX_BUF_REQUEST</code>; you answer with a buffer; and the same event fires again every time a buffer fills:</p>
+<pre><code>static void uarte_event_handler(nrfx_uarte_event_t const *p_event, void *ctx)
+{
+    if (p_event-&gt;type == NRFX_UARTE_EVT_RX_DONE) {
+        s_rx_byte_ready = true;
+    } else if (p_event-&gt;type == NRFX_UARTE_EVT_RX_BUF_REQUEST) {
+        nrfx_uarte_rx_buffer_set(&amp;s_uarte, &amp;s_rx_byte, 1);  /* keep feeding it */
+    }
+}
+/* and in begin(): */
+nrfx_uarte_rx_enable(&amp;s_uarte, 0);</code></pre>
+    <p>With all four fixed, the <code>SerialEcho</code> example printed its greeting and echoed "Hello!" back correctly.</p>
+    <p>One limitation is still open and documented: RX uses a single-byte buffer, so a long burst can drop characters if <code>loop()</code> doesn't read fast enough. A proper ring buffer, like upstream Arduino cores use, is next.</p>
+
+    <h2>The worse bug: interrupt vectors that pointed nowhere</h2>
+    <p>While verifying a new low-power <code>delay()</code> (sleep with <code>WFI</code> until a GRTC compare interrupt, instead of busy-waiting), the board froze. Halting the CPU over SWD repeatedly showed the program counter parked at <strong>the same address every time</strong>. <code>arm-none-eabi-nm</code> identified that address as <code>Default_Handler</code>, the infinite loop that unhandled interrupts fall into.</p>
+    <p>There were two causes:</p>
+    <ol>
+      <li><strong>A commented-out include.</strong> nrfx renames each driver's generic IRQ handler to the chip's real vector name through a per-chip macro header. The template config ships with that include commented out (<code>//#include &lt;soc/nrfx_irqs.h&gt;</code>) for the integrator to enable. I never had. So <code>nrfx_grtc_irq_handler</code> compiled under its own name, unused, while the real <code>GRTC_2_IRQHandler</code> slot stayed a weak alias to <code>Default_Handler</code>.</li>
+      <li><strong>Missing per-instance trampolines.</strong> Drivers like UARTE, SPIM, TWIM, PWM and GPIOTE use an instance-parameterised handler. Unless you use nrfx's peripheral-resource-sharing layer, you must provide a tiny named function for each instance yourself:</li>
+    </ol>
+<pre><code>extern "C" void nrfx_uarte_20_irq_handler(void)
+{
+    nrfx_uarte_irq_handler(&amp;s_uarte);
+}</code></pre>
+    <p>Why did no build check catch this? I had been running <code>nm -u</code> to confirm there were zero undefined symbols. But a weak symbol aliased to <code>Default_Handler</code> is <em>defined</em>. It links perfectly and does exactly the wrong thing. The bug stayed invisible until the first feature that actually depended on an interrupt firing.</p>
+    <p>After the fix, the same SWD technique became the proof. Five random halts across two different sketches all landed on the instruction right after <code>wfi</code>, which means the CPU really is asleep in <code>delay()</code> rather than spinning. The LED's GPIO OUT register alternated between <code>0x000</code> and <code>0x200</code> across six reads.</p>
+
+    <h2>What I took away</h2>
+    <ul>
+      <li><strong>"It links" is not "it works".</strong> Weak symbols, DMA address limits and hardware gating (DTR) all pass every compile-time check.</li>
+      <li><strong>SWD is a measurement tool, not just a flasher.</strong> Halting the core, reading PC and peripheral registers, and comparing against <code>nm</code> output found bugs no printf could, because printf was the broken thing.</li>
+      <li><strong>Read the vendor's source of truth</strong>: devicetree for pins, the HAL header doc comments for driver sequencing, and the hardware user guide for board-level quirks.</li>
+      <li><strong>Separate "implemented" from "confirmed".</strong> The core's README marks each peripheral as either <em>confirmed on silicon</em> or <em>builds, unconfirmed</em>. SPI, I²C and ADC still need a logic analyser on the bus before I'll call them done.</li>
+    </ul>
+
+    <div class="post__footer">
+      Source, feature matrix and the full verification log: <a href="https://github.com/saikumar-mandaji/arduino-nrf54">github.com/saikumar-mandaji/arduino-nrf54</a>.<br>
+      Questions or corrections? <a href="mailto:mandajisaikumar@gmail.com">mandajisaikumar@gmail.com</a>
+    </div>
+  </article>
+</body>
+</html>

@@ -10,4 +10,24 @@
     <lastmod>2026-12-04</lastmod>
     <priority>0.8</priority>
   </url>
+  <url>
+    <loc>https://saikumar-mandaji.github.io/Portfolio_Saikumar/blog/nrf54l15-arduino-core-serial-bring-up.html</loc>
+    <lastmod>2026-12-04</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://saikumar-mandaji.github.io/Portfolio_Saikumar/blog/cortex-m3-rtos-context-switch-from-scratch.html</loc>
+    <lastmod>2026-12-04</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://saikumar-mandaji.github.io/Portfolio_Saikumar/blog/modbus-rtu-stm32-rs485-framing.html</loc>
+    <lastmod>2026-12-04</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://saikumar-mandaji.github.io/Portfolio_Saikumar/blog/lorawan-crypto-from-scratch.html</loc>
+    <lastmod>2026-12-04</lastmod>
+    <priority>0.7</priority>
+  </url>
 </urlset>

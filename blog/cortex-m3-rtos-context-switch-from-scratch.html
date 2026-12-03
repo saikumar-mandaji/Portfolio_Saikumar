@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inside a Cortex-M3 Context Switch: Writing a Tiny Preemptive RTOS From Scratch | Saikumar Mandaji</title>
+  <meta name="description" content="How a Cortex-M RTOS switches tasks: the PendSV handler, the fabricated initial stack frame, an O(1) bitmap scheduler and wraparound-safe sleep, from a ~1,200-line kernel written from scratch.">
+  <meta name="author" content="Saikumar Mandaji">
+  <link rel="canonical" href="https://saikumar-mandaji.github.io/Portfolio_Saikumar/blog/cortex-m3-rtos-context-switch-from-scratch.html">
+  <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Inside a Cortex-M3 Context Switch: A Tiny RTOS From Scratch">
+  <meta property="og:description" content="PendSV, the initial stack frame, an O(1) bitmap scheduler and wraparound-safe sleep, explained through a small kernel.">
+  <meta property="og:url" content="https://saikumar-mandaji.github.io/Portfolio_Saikumar/blog/cortex-m3-rtos-context-switch-from-scratch.html">
+  <meta property="og:image" content="https://saikumar-mandaji.github.io/Portfolio_Saikumar/assets/img/og-cover.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"BlogPosting","headline":"Inside a Cortex-M3 Context Switch: Writing a Tiny Preemptive RTOS From Scratch","datePublished":"2026-12-04","author":{"@type":"Person","name":"Saikumar Mandaji","url":"https://saikumar-mandaji.github.io/Portfolio_Saikumar/"},"image":"https://saikumar-mandaji.github.io/Portfolio_Saikumar/assets/img/og-cover.png","mainEntityOfPage":"https://saikumar-mandaji.github.io/Portfolio_Saikumar/blog/cortex-m3-rtos-context-switch-from-scratch.html"}
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="post.css">
+</head>
+<body>
+  <nav class="topbar">
+    <a href="../index.html#blog">&larr; All posts</a>
+    <a href="../index.html">Saikumar Mandaji</a>
+  </nav>
+
+  <article>
+    <div class="post__tags"><span>RTOS</span><span>Cortex-M</span><span>ARM assembly</span></div>
+    <h1>Inside a Cortex-M3 Context Switch: Writing a Tiny Preemptive RTOS From Scratch</h1>
+    <p class="post__meta">Saikumar Mandaji · December 4, 2026 · 8 min read · Code: <a href="https://github.com/saikumar-mandaji/tinykernel">tinykernel</a></p>
+
+    <p>I use FreeRTOS and Zephyr every day. To understand what they actually do when a task blocks, I wrote <a href="https://github.com/saikumar-mandaji/tinykernel">tinykernel</a>: a preemptive, priority-based kernel for the Cortex-M3 (STM32F103) in about 1,200 lines. It has no dynamic allocation, a static task pool, semaphores, mutexes and tick-based sleep.</p>
+    <p>This post covers the four pieces that make it work: the scheduler data structure, the initial stack frame, the PendSV handler, and the first task launch.</p>
+
+    <div class="callout"><p><strong>Status, up front:</strong> the portable scheduler is host-tested in CI and cross-checked against an independent Python model, and the whole kernel cross-compiles for Cortex-M3 on every push. The context-switch assembly has <em>not</em> yet run on silicon or in an emulator. It's written against the ARMv7-M Architecture Reference Manual, and running it under QEMU and on a Blue Pill is the next step.</p></div>
+
+    <h2>1. Picking the next task in O(1)</h2>
+    <p>There are 32 priority levels (0 is highest). Each level has a circular doubly-linked ready list, and a 32-bit bitmap has bit <em>N</em> set whenever level <em>N</em> has at least one ready task. Finding the highest-priority ready task is then a single count-trailing-zeros instruction, with no list scanning:</p>
+<pre><code>struct tk_tcb *tk_sched_pick_highest_ready(void)
+{
+    if (tk_ready_bitmap == 0) {
+        return NULL;          /* never happens: the idle task is always ready */
+    }
+    int p = tk_ctz32(tk_ready_bitmap);   /* __builtin_ctz on GCC */
+    return tk_ready_lists[p];
+}</code></pre>
+    <p>One design choice shapes the rest of the code: <strong>a running task stays linked in its ready list.</strong> Round-robin between equal-priority tasks is then just "move the head pointer one step", an O(1) rotation with no remove and re-add:</p>
+<pre><code>void tk_sched_rotate(uint8_t priority)
+{
+    struct tk_tcb *head = tk_ready_lists[priority];
+    if (head != NULL &amp;&amp; head-&gt;next != head) {
+        tk_ready_lists[priority] = head-&gt;next;
+    }
+}</code></pre>
+    <p>The cost is that every state change (yield, sleep, block, wake) must avoid adding an already-linked task a second time. My first <code>tk_yield()</code> did exactly that: it rotated the list and then re-added the running task, which would have corrupted the list. I caught it in review and moved every RUNNING↔READY transition into one function, <code>tk_sched_reschedule()</code>, so there is only one place to get it right.</p>
+
+    <h2>2. Sleep that survives tick wraparound</h2>
+    <p>Sleeping tasks store an absolute wake tick. At 1 kHz, a 32-bit tick counter wraps after about 49.7 days, and a naive <code>now &gt;= wake</code> comparison breaks right at the wrap. Signed subtraction handles it, as long as no sleep is longer than half the counter range:</p>
+<pre><code>if (t-&gt;state == TK_STATE_SLEEPING &amp;&amp; (int32_t)(now - t-&gt;sleep_until) &gt;= 0) {
+    tk_sched_add_ready(t);
+}</code></pre>
+    <p>The host tests drive the tick counter right across <code>UINT32_MAX</code> to prove this, without waiting 49 days.</p>
+
+    <h2>3. Fabricating a stack frame for a task that has never run</h2>
+    <p>On exception entry, the Cortex-M3 automatically pushes eight registers (R0–R3, R12, LR, PC, xPSR) onto the current stack, and pops them again on exception return. The kernel saves the other eight (R4–R11) itself.</p>
+    <p>So to "resume" a brand-new task, you build exactly that frame by hand, as if the task had been interrupted just before its first instruction:</p>
+<pre><code>uint32_t *sp = stack + stack_words;      /* stacks grow down */
+
+/* popped by hardware on exception return */
+*(--sp) = 0x01000000u;          /* xPSR: Thumb bit set, otherwise a fault */
+*(--sp) = (uint32_t)entry;      /* PC   */
+*(--sp) = 0xFFFFFFFFu;          /* LR: tasks must never return -- fault loudly */
+*(--sp) = 0;                    /* R12  */
+*(--sp) = 0; *(--sp) = 0; *(--sp) = 0;   /* R3, R2, R1 */
+*(--sp) = (uint32_t)arg;        /* R0 = entry(arg)'s argument */
+
+/* popped by our PendSV code */
+for (int i = 0; i &lt; 8; i++) *(--sp) = 0;   /* R11..R4 */
+tcb-&gt;sp = sp;</code></pre>
+    <p>Two details matter. The Thumb bit in xPSR must be set, or the very first instruction faults. And LR is set to a deliberately invalid value, so a task function that accidentally returns crashes immediately and visibly instead of running off into random memory.</p>
+
+    <h2>4. PendSV: the actual switch</h2>
+    <p>The scheduler never switches tasks directly. When it decides a switch is needed, it sets <code>ICSR.PENDSVSET</code>. PendSV runs at the <em>lowest</em> exception priority, so the switch only happens after every other interrupt handler has finished. This is the standard pattern FreeRTOS and Zephyr use too, and it means a context switch never lands in the middle of an ISR.</p>
+<pre><code>PendSV_Handler:
+    mrs     r0, psp              @ current task's stack pointer
+    isb
+    ldr     r1, =tk_current
+    ldr     r1, [r1]
+    cbz     r1, .Lrestore_next   @ defensive: no task to save
+    stmdb   r0!, {r4-r11}        @ save callee-saved regs onto OLD stack
+    str     r0, [r1]             @ tk_current-&gt;sp = r0 (sp is TCB offset 0)
+.Lrestore_next:
+    ldr     r2, =tk_next
+    ldr     r2, [r2]
+    ldr     r0, [r2]             @ r0 = tk_next-&gt;sp
+    ldmia   r0!, {r4-r11}        @ restore callee-saved regs from NEW stack
+    msr     psp, r0
+    isb
+    ldr     r3, =tk_current
+    str     r2, [r3]             @ tk_current = tk_next
+    ldr     lr, =0xFFFFFFFD      @ EXC_RETURN: Thread mode, PSP, no FP
+    bx      lr                   @ hardware pops R0-R3, R12, LR, PC, xPSR</code></pre>
+    <p>Putting <code>sp</code> at offset 0 of the task control block is deliberate. It lets the assembly load and store it with a plain <code>[r1]</code> addressing mode, with no offset constants to keep in sync with the C struct.</p>
+
+    <h2>5. Starting the very first task</h2>
+    <p>PendSV assumes there's a current task to save. At boot there isn't one, and the CPU is still in Handler/MSP context. tinykernel uses an <code>SVC</code> exception exactly once to make that first jump: it loads the first task's stack, discards the fabricated R4–R11, switches Thread mode to the process stack (<code>CONTROL.SPSEL = 1</code>), and exception-returns straight into the task's entry function.</p>
+<pre><code>SVC_Handler:
+    ldr     r0, =tk_current
+    ldr     r0, [r0]
+    ldr     r0, [r0]             @ first task's sp
+    ldmia   r0!, {r4-r11}
+    msr     psp, r0
+    isb
+    movs    r0, #2
+    msr     control, r0          @ Thread mode now uses PSP
+    isb
+    ldr     lr, =0xFFFFFFFD
+    bx      lr                   @ lands in entry(arg)</code></pre>
+
+    <h2>What it deliberately leaves out</h2>
+    <ul>
+      <li><strong>Priority inheritance.</strong> Mutexes check ownership (only the owner can unlock), but a low-priority holder can still block a high-priority waiter indefinitely. That's classic priority inversion, documented rather than half-solved.</li>
+      <li><strong>Finite timeouts.</strong> Semaphores and mutexes support "don't wait" and "wait forever", not arbitrary timeouts.</li>
+      <li><strong>FPU context.</strong> Cortex-M3 has no FPU, so <code>EXC_RETURN</code> is fixed at the no-FP variant. A Cortex-M4F port would need lazy FP stacking.</li>
+    </ul>
+
+    <h2>How it's tested</h2>
+    <p>The scheduler, task and semaphore code compile natively against a stub arch layer and run in CI. The tests cover priority selection, round-robin, sleep across the tick wrap, semaphore blocking and mutex ownership. Separately, <code>tools/scheduler_ref.py</code> re-implements the same algorithm in Python from scratch, and both are checked against the same scenarios. Two independent implementations agreeing is stronger evidence than one passing its own tests.</p>
+    <p>What the tests can't prove is the assembly. That needs real exception returns, so the next milestones are a QEMU <code>lm3s6965evb</code> run and a Blue Pill with a logic analyser on the LED pin.</p>
+
+    <div class="post__footer">
+      Source and verification notes: <a href="https://github.com/saikumar-mandaji/tinykernel">github.com/saikumar-mandaji/tinykernel</a>.<br>
+      Questions or corrections? <a href="mailto:mandajisaikumar@gmail.com">mandajisaikumar@gmail.com</a>
+    </div>
+  </article>
+</body>
+</html>
