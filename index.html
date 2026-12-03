@@ -54,6 +54,11 @@
             </a>
           </li>
           <li class="nav__item">
+            <a href="#opensource" class="nav__link">
+              <i class="uil uil-github-alt nav__icon"></i> Open Source
+            </a>
+          </li>
+          <li class="nav__item">
             <a href="#blog" class="nav__link">
               <i class="uil uil-file-edit-alt nav__icon"></i> Blog
             </a>
@@ -92,7 +97,7 @@
             <a href="https://github.com/saikumar-mandaji" target="_blank" class="home__social-icon">
               <i class="uil uil-github-alt"></i>
             </a>
-            <a href="#" target="_blank" class="home__social-icon">
+            <a href="#contact" class="home__social-icon" aria-label="Contact">
               <i class="uil uil-envelope"></i>
             </a>
           </div>
@@ -779,6 +784,116 @@
             <span>Touch Sensing</span><span>WS2812 LEDs</span><span>KiCad</span>
           </div>
         </div>
+
+      </div>
+    </section>
+
+    <!--================== OPEN SOURCE ==================-->
+    <section class="blog section" id="opensource">
+      <h2 class="section__title">Open Source</h2>
+      <span class="section__subtitle">Upstream fixes &amp; public firmware</span>
+
+      <div class="container">
+        <h3 class="experience__section-title oss__heading"><i class="uil uil-code-branch"></i> Upstream pull requests</h3>
+      </div>
+      <div class="blog__grid container">
+
+        <a class="blog__card card-item oss__card" href="https://github.com/ARM-software/CMSIS_6/pull/305" target="_blank" rel="noopener">
+          <div class="blog__header">
+            <span class="blog__tag oss--merged">Merged</span>
+            <span class="blog__read-time">ARM CMSIS_6 · #305</span>
+          </div>
+          <h3 class="blog__title">Fix signed-shift undefined behavior in ARM_MPU_SetMemAttrEx</h3>
+          <p class="blog__excerpt">Promoted the operand to uint32_t before shifting, removing a signed left-shift overflow in the Cortex-M MPU helper.</p>
+        </a>
+
+        <a class="blog__card card-item oss__card" href="https://github.com/stm32duino/Arduino_Core_STM32/pull/3074" target="_blank" rel="noopener">
+          <div class="blog__header">
+            <span class="blog__tag oss--merged">Merged</span>
+            <span class="blog__read-time">stm32duino · #3074</span>
+          </div>
+          <h3 class="blog__title">Fix permanent deadlock in Uart::write() after failed begin()</h3>
+          <p class="blog__excerpt">write() now returns 0 when the UART isn't ready instead of spinning forever on a TX interrupt that will never fire.</p>
+        </a>
+
+        <a class="blog__card card-item oss__card" href="https://github.com/FreeRTOS/FreeRTOS-Kernel/pull/1489" target="_blank" rel="noopener">
+          <div class="blog__header">
+            <span class="blog__tag oss--open">Open</span>
+            <span class="blog__read-time">FreeRTOS-Kernel · #1489</span>
+          </div>
+          <h3 class="blog__title">Reject stack depths that overflow xTaskCreate()'s allocation size</h3>
+          <p class="blog__excerpt">Prevents uxStackDepth × sizeof(StackType_t) from wrapping and silently under-allocating a task stack.</p>
+        </a>
+
+        <a class="blog__card card-item oss__card" href="https://github.com/littlefs-project/littlefs/pull/1225" target="_blank" rel="noopener">
+          <div class="blog__header">
+            <span class="blog__tag oss--open">Open</span>
+            <span class="blog__read-time">littlefs · #1225</span>
+          </div>
+          <h3 class="blog__title">Assert mounted state in lfs_fs_gc()</h3>
+          <p class="blog__excerpt">Turns a null-pointer crash on an unmounted filesystem into a clear precondition assertion.</p>
+        </a>
+
+        <a class="blog__card card-item oss__card" href="https://github.com/arduino/ArduinoCore-API/pull/281" target="_blank" rel="noopener">
+          <div class="blog__header">
+            <span class="blog__tag oss--open">Open</span>
+            <span class="blog__read-time">ArduinoCore-API · #281</span>
+          </div>
+          <h3 class="blog__title">Add the missing virtual destructor to Print</h3>
+          <p class="blog__excerpt">Deleting a Stream or HardwareSerial through a Print* was undefined behavior; the fix costs no per-instance memory.</p>
+        </a>
+
+        <a class="blog__card card-item oss__card" href="https://github.com/arduino/ArduinoCore-avr/pull/632" target="_blank" rel="noopener">
+          <div class="blog__header">
+            <span class="blog__tag oss--open">Open</span>
+            <span class="blog__read-time">ArduinoCore-avr · #632</span>
+          </div>
+          <h3 class="blog__title">Make Wire::write() report truncated writes</h3>
+          <p class="blog__excerpt">Returns the bytes actually buffered, so callers writing past the 32-byte limit can detect truncation.</p>
+        </a>
+
+      </div>
+
+      <div class="container">
+        <h3 class="experience__section-title oss__heading"><i class="uil uil-github-alt"></i> Public firmware projects</h3>
+      </div>
+      <div class="blog__grid container">
+
+        <a class="blog__card card-item oss__card" href="https://github.com/saikumar-mandaji/arduino-nrf54" target="_blank" rel="noopener">
+          <div class="blog__header">
+            <span class="blog__tag tag--ble">nRF54L15 · BLE</span>
+            <span class="blog__read-time">Tested on nRF54L15-DK</span>
+          </div>
+          <h3 class="blog__title">arduino-nrf54 — Arduino core for the Nordic nRF54L15</h3>
+          <p class="blog__excerpt">Built on nrfx + CMSIS: Serial, SPI, Wire, ADC, PWM, WDT, TRNG, low-power idle and Nordic BLE controller bring-up.</p>
+        </a>
+
+        <a class="blog__card card-item oss__card" href="https://github.com/saikumar-mandaji/tinykernel" target="_blank" rel="noopener">
+          <div class="blog__header">
+            <span class="blog__tag tag--rtos">RTOS</span>
+            <span class="blog__read-time">Host-tested + Python model</span>
+          </div>
+          <h3 class="blog__title">tinykernel — preemptive RTOS for Cortex-M3 from scratch</h3>
+          <p class="blog__excerpt">O(1) priority-bitmap scheduler, PendSV context switch, semaphores, mutexes and wraparound-safe sleep in ~1,200 lines.</p>
+        </a>
+
+        <a class="blog__card card-item oss__card" href="https://github.com/saikumar-mandaji/lorawan-node" target="_blank" rel="noopener">
+          <div class="blog__header">
+            <span class="blog__tag tag--iot">LoRaWAN</span>
+            <span class="blog__read-time">FIPS-197 / RFC 4493 vectors</span>
+          </div>
+          <h3 class="blog__title">lorawan-node — LoRaWAN 1.0.3 crypto &amp; frame codec</h3>
+          <p class="blog__excerpt">AES-128, CMAC MIC and payload encryption for Class A ABP uplinks on nRF52840 + RFM95W.</p>
+        </a>
+
+        <a class="blog__card card-item oss__card" href="https://github.com/saikumar-mandaji/modbus-rtu" target="_blank" rel="noopener">
+          <div class="blog__header">
+            <span class="blog__tag tag--tools">Industrial</span>
+            <span class="blog__read-time">Host-tested + Python reference</span>
+          </div>
+          <h3 class="blog__title">modbus-rtu — Modbus RTU master + slave stack</h3>
+          <p class="blog__excerpt">CRC-16 framing, PDU codec and register map for STM32F103 + MAX485, with an IDLE-line-framed USART driver.</p>
+        </a>
 
       </div>
     </section>

@@ -641,6 +641,21 @@ body::before {
 .js .blog__card { opacity: 0; transform: translateY(18px); }
 .blog__card.in-view { opacity: 1; transform: translateY(0); }
 
+/* Narrow phones: a 360px column minimum overflowed screens under ~400px wide */
+@media screen and (max-width: 767px) {
+  .blog__grid { grid-template-columns: 1fr; }
+}
+
+/* ---- Open Source ---- */
+.oss__card { text-decoration: none; color: inherit; }
+.oss__card .blog__excerpt { -webkit-line-clamp: 3; }
+.oss__heading { margin: 0.5rem 0 1rem; }
+.blog__grid + .container .oss__heading { margin-top: 2.5rem; }
+.oss--merged { color: #22c55e; }
+.oss--open   { color: #f59e0b; }
+.blog__card:has(.oss--merged) { border-left-color: #22c55e; }
+.blog__card:has(.oss--open)   { border-left-color: #f59e0b; }
+
 /* ---- Reduced motion ---- */
 @media (prefers-reduced-motion: reduce) {
   .home::after, .home__visual::before { animation: none; }
