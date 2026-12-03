@@ -26,7 +26,7 @@ Embedded Firmware Engineer with **5+ years** delivering production-grade firmwar
 ---
 
 ### IoT & Firmware Developer
-**Niltech Pvt Ltd** &nbsp;·&nbsp; Hyderabad, India &nbsp;·&nbsp; *Apr 2020 — Apr 2024*
+**Niltech Pvt Ltd** &nbsp;·&nbsp; Hyderabad, India &nbsp;·&nbsp; *Dec 2021 — Apr 2024*
 
 - Built **BeetleGuard** LoRa monitoring system with FreeRTOS task architecture supporting 250 sensor nodes/hub; **5 production hubs** currently active in the field with AWS IoT cloud integration.
 - Delivered end-to-end firmware for **2500+ deployed smart card payphones**: RFID authentication, GSM calling, Raspberry Pi cloud sync, REST API, and remote fleet management dashboard.
@@ -37,7 +37,7 @@ Embedded Firmware Engineer with **5+ years** delivering production-grade firmwar
 ---
 
 ### Embedded Systems Intern
-**Niltech Pvt Ltd** &nbsp;·&nbsp; Hyderabad, India &nbsp;·&nbsp; *Aug 2019 — Apr 2020*
+**Niltech Pvt Ltd** &nbsp;·&nbsp; Hyderabad, India &nbsp;·&nbsp; *Aug 2019 — Nov 2021*
 
 - Wrote register-level SPI, I²C, and UART peripheral drivers for STM32 (bypassing HAL) and AVR platforms; validated timing with logic analyser and oscilloscope.
 - Contributed to multi-sensor integration, hardware bring-up, and functional test procedures across IoT, automation, and consumer electronics prototypes.

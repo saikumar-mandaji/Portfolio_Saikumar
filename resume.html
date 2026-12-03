@@ -4,8 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Saikumar Mandaji — Senior Embedded Firmware Engineer — Resume</title>
-  <meta name="description" content="Saikumar Mandaji — Senior Embedded Firmware Engineer / Embedded Systems Engineer. 6+ years, medical devices, industrial IoT, BLE/RTOS firmware, mentorship.">
+  <meta name="description" content="Resume of Saikumar Mandaji, embedded firmware engineer: 5+ years of medical-device, industrial IoT and BLE firmware on STM32, nRF52/nRF54 and BGM220.">
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
+  <link rel="canonical" href="https://saikumar-mandaji.github.io/Portfolio_Saikumar/resume.html">
+  <meta property="og:type" content="profile">
+  <meta property="og:title" content="Saikumar Mandaji | Resume">
+  <meta property="og:url" content="https://saikumar-mandaji.github.io/Portfolio_Saikumar/resume.html">
+  <meta property="og:image" content="https://saikumar-mandaji.github.io/Portfolio_Saikumar/assets/img/og-cover.png">
+  <meta name="twitter:card" content="summary_large_image">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -104,10 +110,10 @@
     .summary p { color: var(--slate); font-size: 12.5px; line-height: 1.65; }
 
     /* ── CORE SKILLS (dense keyword block for ATS) ── */
-    .skills__row { display: flex; gap: 0.5rem; margin-bottom: 0.45rem; align-items: baseline; flex-wrap: wrap; }
+    .skills__row { display: flex; gap: 0.5rem; margin-bottom: 0.45rem; align-items: baseline; }
     .skills__row:last-child { margin-bottom: 0; }
     .skills__label { font-size: 11px; font-weight: 700; color: var(--navy); flex-shrink: 0; width: 128px; }
-    .skills__list { font-size: 11.5px; color: var(--slate); font-family: 'Roboto Mono', monospace; line-height: 1.6; }
+    .skills__list { flex: 1; min-width: 0; font-size: 11.5px; color: var(--slate); font-family: 'Roboto Mono', monospace; line-height: 1.6; }
 
     /* ── EXPERIENCE ── */
     .exp__item { margin-bottom: 1.1rem; }
@@ -123,22 +129,6 @@
     .exp__bullets li::marker { color: var(--blue); }
     .exp__bullets li strong { color: var(--navy); font-weight: 600; }
 
-    /* ── PROJECTS ── */
-    .proj__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem 1.2rem; }
-    .proj__item { padding-bottom: 0.7rem; border-bottom: 1px dashed var(--border); }
-    .proj__header { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 2px; }
-    .proj__name { font-size: 12px; font-weight: 700; color: var(--navy); }
-    .proj__cat { font-size: 9px; font-weight: 700; padding: 2px 7px; border-radius: 12px; white-space: nowrap; flex-shrink: 0; letter-spacing: 0.05em; text-transform: uppercase; }
-
-    .cat-medical    { background: #fee2e2; color: #b91c1c; }
-    .cat-iot        { background: #dcfce7; color: #15803d; }
-    .cat-industrial { background: #fef9c3; color: #a16207; }
-    .cat-wearable   { background: #ede9fe; color: #6d28d9; }
-    .cat-personal   { background: #ffedd5; color: #c2410c; }
-
-    .proj__desc { font-size: 11px; color: var(--slate); line-height: 1.45; margin-bottom: 3px; }
-    .proj__tech { font-size: 10px; color: var(--muted); font-family: 'Roboto Mono', monospace; }
-
     /* ── EDUCATION ── */
     .edu__item { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; margin-bottom: 0.5rem; }
     .edu__item:last-child { margin-bottom: 0; }
@@ -150,48 +140,41 @@
     @media print {
       * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
       @page { size: A4 portrait; margin: 4.5mm 9mm; }
-      body { background: white; font-size: 9.5px; line-height: 1.32; margin: 0; padding: 0; }
+      body { background: white; font-size: 10.5px; line-height: 1.4; margin: 0; padding: 0; }
       .page { max-width: 100%; width: 100%; margin: 0; border: none; border-radius: 0 !important; box-shadow: none; }
 
       .header { padding: 0.7rem 1.3rem 0.65rem; border-radius: 0 !important; }
       .header__name  { font-size: 20px; }
-      .header__title { font-size: 10.5px; }
+      .header__title { font-size: 11px; }
       .header__contact a, .header__contact span { font-size: 9.5px; }
 
       .body { padding: 0.5rem 1.3rem 0.5rem; }
-      .section        { margin-bottom: 0.2rem; }
-      .section__title { font-size: 7.5px; padding-bottom: 2px; margin-bottom: 0.28rem; }
-      .summary p      { font-size: 9.5px; line-height: 1.32; }
+      .section        { margin-bottom: 0.7rem; }
+      .section__title { font-size: 9px; padding-bottom: 2px; margin-bottom: 0.4rem; }
+      .summary p      { font-size: 10.5px; line-height: 1.45; }
 
-      .skills__row   { margin-bottom: 0.06rem; }
-      .skills__label { font-size: 8.5px; width: 100px; }
-      .skills__list  { font-size: 8.5px; }
+      .skills__row   { margin-bottom: 0.15rem; }
+      .skills__label { font-size: 9.5px; width: 112px; }
+      .skills__list  { font-size: 9.5px; }
 
-      .exp__item       { margin-bottom: 0.28rem; }
-      .exp__role       { font-size: 10.5px; }
-      .exp__company    { font-size: 9px; margin-bottom: 2px; }
-      .exp__date       { font-size: 8.5px; }
-      .exp__bullets li { font-size: 8.8px; margin-bottom: 1px; line-height: 1.26; }
-
-      .proj__grid   { grid-template-columns: 1fr 1fr; gap: 0.12rem 1rem; }
-      .proj__item   { padding-bottom: 0.12rem; }
-      .proj__name   { font-size: 9px; }
-      .proj__desc   { font-size: 8px; line-height: 1.25; }
-      .proj__tech   { font-size: 7.5px; }
+      .exp__item       { margin-bottom: 0.5rem; }
+      .exp__role       { font-size: 11.5px; }
+      .exp__company    { font-size: 10px; margin-bottom: 2px; }
+      .exp__date       { font-size: 9.5px; }
+      .exp__bullets li { font-size: 10px; margin-bottom: 2px; line-height: 1.4; }
 
       .edu__item    { margin-bottom: 0.2rem; }
-      .edu__degree  { font-size: 9px; }
-      .edu__school  { font-size: 8.5px; }
-      .edu__date    { font-size: 8px; }
+      .edu__degree  { font-size: 10px; }
+      .edu__school  { font-size: 9.5px; }
+      .edu__date    { font-size: 9px; }
 
-      .exp__item, .proj__item { page-break-inside: avoid; }
+      .exp__item { page-break-inside: avoid; }
       .header { page-break-after: avoid; }
       .header__contact a { color: #cbd5e1 !important; text-decoration: none !important; }
       .body a { color: inherit !important; text-decoration: none !important; }
     }
 
     @media screen and (max-width: 680px) {
-      .proj__grid { grid-template-columns: 1fr; }
       .skills__row { flex-direction: column; gap: 2px; }
       .skills__label { width: auto; }
     }
@@ -204,7 +187,7 @@
   <!-- HEADER -->
   <div class="header">
     <div class="header__name">Saikumar Mandaji</div>
-    <div class="header__title">Senior Embedded Firmware Engineer &nbsp;·&nbsp; Embedded Systems Engineer &nbsp;·&nbsp; IoT &amp; PCB Design</div>
+    <div class="header__title">Senior Embedded Firmware Engineer &nbsp;·&nbsp; Medical Devices &nbsp;·&nbsp; BLE &amp; IoT</div>
     <div class="header__contact">
       <a href="tel:+917095797212">
         <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.32.57 3.58.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1C10.61 21 3 13.39 3 4c0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.27.2 2.5.57 3.65.11.34.03.74-.24 1.01L6.6 10.8z"/></svg>
@@ -235,22 +218,18 @@
     <!-- Summary -->
     <div class="section summary">
       <div class="section__title">Professional Summary</div>
-      <p>Senior Embedded Firmware Engineer with 6+ years architecting production-grade firmware for medical devices, industrial IoT platforms, and smart wearables, and 7+ years total in embedded systems. Owns firmware architecture end-to-end — ARM Cortex MCUs (STM32, nRF52840, Si Labs BGM220), Bluetooth LE stack, RTOS-based multi-task design, and hardware-firmware co-design achieving sub-500nA sleep currents. 2500+ devices deployed in the field across 14+ shipped products; has mentored 200+ interns in embedded systems and firmware debugging.</p>
+      <p>Embedded firmware engineer with 5+ years shipping firmware for medical devices, industrial IoT and BLE wearables on STM32, nRF52/nRF54 and Si Labs BGM220. Owns firmware end-to-end — RTOS task design, BLE, safety-critical alarms, low-power design and analog front-ends. Firmware running on 2500+ field-deployed devices.</p>
     </div>
 
     <!-- Core Skills (dense, ATS-friendly keyword block) -->
     <div class="section">
       <div class="section__title">Core Technical Skills</div>
-      <div class="skills__row"><span class="skills__label">MCU Platforms</span><span class="skills__list">STM32, nRF52840, Si Labs BGM220, ESP32, ESP32-S3, ATtiny85, RP2040, Raspberry Pi, AVR</span></div>
-      <div class="skills__row"><span class="skills__label">Languages</span><span class="skills__list">Embedded C, C++, Python, MicroPython</span></div>
-      <div class="skills__row"><span class="skills__label">RTOS</span><span class="skills__list">FreeRTOS, Zephyr RTOS</span></div>
-      <div class="skills__row"><span class="skills__label">Wireless</span><span class="skills__list">BLE 5.0 (GATT, GAP, beacons), LoRa/LoRaWAN, Wi-Fi, GSM, Thread, Zigbee</span></div>
-      <div class="skills__row"><span class="skills__label">Protocols</span><span class="skills__list">SPI, I2C, UART, CAN, RS-485, Modbus, MQTT, USB</span></div>
-      <div class="skills__row"><span class="skills__label">PCB Design</span><span class="skills__list">EasyEDA Pro (schematic capture, layout, BOM)</span></div>
-      <div class="skills__row"><span class="skills__label">Debug &amp; Test</span><span class="skills__list">JTAG/SWD, Logic Analyser, Oscilloscope, Power Profiler, BLE Protocol Analyser, Python serial tooling</span></div>
-      <div class="skills__row"><span class="skills__label">Cloud &amp; Tools</span><span class="skills__list">AWS IoT, MQTT Broker, Node-RED, Git, PlatformIO, STM32CubeIDE, Simplicity Studio, Segger Embedded Studio, ESP-IDF, nRF SDK</span></div>
-      <div class="skills__row"><span class="skills__label">Domain</span><span class="skills__list">Safety-critical firmware, medical device alarms, analog front-end (AFE) design, low-power design</span></div>
-      <div class="skills__row"><span class="skills__label">Leadership</span><span class="skills__list">Firmware architecture ownership, technical mentorship (200+ interns trained), cross-functional collaboration with hardware/cloud teams</span></div>
+      <div class="skills__row"><span class="skills__label">Languages</span><span class="skills__list">Embedded C, C++, Python</span></div>
+      <div class="skills__row"><span class="skills__label">MCUs</span><span class="skills__list">STM32, nRF52840, nRF54L15, Si Labs BGM220, ESP32 / ESP32-S3, AVR</span></div>
+      <div class="skills__row"><span class="skills__label">RTOS &amp; SDKs</span><span class="skills__list">FreeRTOS, Zephyr, nRF Connect SDK, ESP-IDF, STM32 HAL / register-level, Embedded Linux</span></div>
+      <div class="skills__row"><span class="skills__label">Wireless &amp; Buses</span><span class="skills__list">BLE 5 (GATT, GAP, beacons), LoRa, Wi-Fi, GSM · SPI, I2C, UART, CAN, RS-485, Modbus, MQTT</span></div>
+      <div class="skills__row"><span class="skills__label">Hardware</span><span class="skills__list">Analog front-end design, low-power design, PCB design (EasyEDA Pro)</span></div>
+      <div class="skills__row"><span class="skills__label">Debug &amp; Tools</span><span class="skills__list">JTAG/SWD, oscilloscope, logic analyser, power profiler, BLE sniffer, Git, STM32CubeIDE</span></div>
     </div>
 
     <!-- Experience -->
@@ -266,105 +245,50 @@
         <ul class="exp__bullets">
           <li>Architected firmware for <strong>5+ medical devices</strong> — oxygen therapy systems, therapeutic gas monitors, and PediaSense pediatric monitor — on STM32 and Si Labs BGM220, with focus on safety-critical reliability and real-time data acquisition.</li>
           <li>Achieved <strong>sub-500nA sleep current</strong> on BGM220-based BLE wearables through hardware-firmware co-optimisation — deep sleep modes, peripheral power gating, and wake-on-event architecture for multi-year coin cell operation.</li>
-          <li>Designed custom BLE GATT profiles and beacon systems — advertising payload packing, CCCD state management, MTU negotiation, and reconnection watchdog for reliable medical fleet monitoring.</li>
+          <li>Designed custom BLE GATT profiles and beacon systems — payload packing, CCCD state, MTU negotiation and reconnection watchdog — for medical fleet monitoring.</li>
           <li>Implemented safety-critical alarm firmware — dedicated high-priority RTOS alarm task independent of measurement tasks, hardware watchdog integration, and non-volatile alarm state persistence across power cycles.</li>
-          <li>Designed analog front-end signal conditioning circuits for electrochemical gas sensors, SpO2/PPG, pressure, and thermistor inputs — enabling accurate multi-sensor acquisition across medical device product lines.</li>
-          <li>Built project-specific Python UART debug tools — real-time matplotlib plotters, binary struct parsers, BLE beacon sniffers, and automated calibration scripts — cutting firmware validation and field debugging time.</li>
-          <li>Own technical decisions on MCU selection, power budget, and wireless architecture end-to-end, working directly with hardware and cloud teams from spec through field deployment.</li>
+          <li>Designed analog front-ends for electrochemical gas sensors, SpO2/PPG, pressure and thermistor inputs across medical product lines.</li>
+          <li>Built Python UART debug tools — real-time plotters, binary packet parsers and automated calibration scripts — used for firmware validation and field debugging.</li>
         </ul>
       </div>
 
       <div class="exp__item">
         <div class="exp__header">
           <span class="exp__role">IoT &amp; Firmware Developer</span>
-          <span class="exp__date">Apr 2020 — Apr 2024</span>
+          <span class="exp__date">Dec 2021 — Apr 2024</span>
         </div>
         <div class="exp__company">Niltech Pvt Ltd &nbsp;·&nbsp; Hyderabad, India</div>
         <ul class="exp__bullets">
           <li>Built <strong>BeetleGuard</strong> LoRa environmental monitoring system: FreeRTOS task architecture supporting 250 sensor nodes/hub, SPI/UART peripheral drivers, AWS IoT cloud integration — <strong>5 hubs active in production.</strong></li>
           <li>Delivered end-to-end firmware for <strong>2500+ deployed smart card payphones</strong> — RFID authentication, GSM calling, Raspberry Pi cloud sync, REST API, and remote fleet management dashboard.</li>
-          <li>Developed industrial IoT data loggers on ESP32 supporting RS485/Modbus, 4–20mA, and 0–10V analog inputs with real-time MQTT cloud synchronisation.</li>
-          <li>Prototyped ECG monitoring system on nRF52840 with physiological signal acquisition, lead-off detection, and BLE GATT streaming to a mobile app.</li>
-          <li>Integrated TF Lite and MediaPipe ML inference on ESP32-S3 for vision-based edge applications; automated device validation with Python serial test tooling.</li>
-          <li><strong>Mentored 200+ interns</strong> in embedded systems fundamentals — hands-on hardware bring-up, register-level driver development, and firmware debugging practice.</li>
+          <li>Developed ESP32 industrial data loggers for RS485/Modbus, 4–20mA and 0–10V inputs with MQTT cloud sync.</li>
+          <li>Prototyped an nRF52840 ECG monitor with lead-off detection and BLE GATT streaming to a mobile app.</li>
+          <li>Integrated TF Lite and MediaPipe ML inference on ESP32-S3 for vision-based edge applications.</li>
+          <li><strong>Mentored 200+ interns</strong> in hardware bring-up, register-level driver development and firmware debugging.</li>
         </ul>
       </div>
 
       <div class="exp__item">
         <div class="exp__header">
           <span class="exp__role">Embedded Systems Intern</span>
-          <span class="exp__date">Aug 2019 — Apr 2020</span>
+          <span class="exp__date">Aug 2019 — Nov 2021</span>
         </div>
         <div class="exp__company">Niltech Pvt Ltd &nbsp;·&nbsp; Hyderabad, India</div>
         <ul class="exp__bullets">
-          <li>Wrote register-level SPI, I2C, and UART peripheral drivers for STM32 (bypassing HAL) and AVR platforms; validated timing with logic analyser and oscilloscope.</li>
-          <li>Contributed to multi-sensor integration, hardware bring-up, and functional test procedures across IoT, automation, and consumer electronics prototypes.</li>
+          <li>Wrote register-level SPI, I2C and UART drivers for STM32 (bypassing HAL) and AVR; validated timing with logic analyser and oscilloscope; supported hardware bring-up and test across IoT prototypes.</li>
         </ul>
       </div>
 
     </div>
 
-    <!-- Key Projects -->
+    <!-- Open Source -->
     <div class="section">
-      <div class="section__title">Key Projects</div>
-
-      <div class="proj__grid">
-        <div class="proj__item">
-          <div class="proj__header">
-            <span class="proj__name">BeetleGuard — LoRa Environmental Monitor</span>
-            <span class="proj__cat cat-iot">IoT</span>
-          </div>
-          <div class="proj__desc">Scalable LoRa monitoring system; FreeRTOS task architecture for sensor polling, radio TX, and cloud sync. 250 nodes/hub · 5 hubs in field production.</div>
-          <div class="proj__tech">STM32 · LoRa SX1278 · FreeRTOS · SPI · UART · AWS IoT</div>
-        </div>
-
-        <div class="proj__item">
-          <div class="proj__header">
-            <span class="proj__name">Oxygen Therapy System</span>
-            <span class="proj__cat cat-medical">Medical</span>
-          </div>
-          <div class="proj__desc">SpO2 closed-loop oxygen flow control with safety-critical alarm architecture — independent RTOS alarm task, hardware watchdog, and NVM alarm state persistence.</div>
-          <div class="proj__tech">STM32 · MAX30102 SpO2 · Flow Control Valve · ADC · Medical Alarms · Watchdog</div>
-        </div>
-
-        <div class="proj__item">
-          <div class="proj__header">
-            <span class="proj__name">Therapeutic Gas Monitor (Nitric Oxide)</span>
-            <span class="proj__cat cat-medical">Medical</span>
-          </div>
-          <div class="proj__desc">Standalone clinical gas monitor — analog front-end for electrochemical NO sensor with safety-critical alarm thresholds and reliable concentration measurement.</div>
-          <div class="proj__tech">STM32 · SGX-7NO · ADS1115 · MCP1525 · TIA · Medical Alarms</div>
-        </div>
-
-        <div class="proj__item">
-          <div class="proj__header">
-            <span class="proj__name">Patient Vitals Monitor (BLE)</span>
-            <span class="proj__cat cat-medical">Medical</span>
-          </div>
-          <div class="proj__desc">Ultra-low-power BLE vitals monitor on BGM220 — custom GATT profile with packed characteristic notifications; sub-500nA sleep current for multi-year battery life.</div>
-          <div class="proj__tech">Si Labs BGM220 · BLE 5.0 · MAX30102 · NTC Thermistor · GATT · Mobile App</div>
-        </div>
-
-        <div class="proj__item">
-          <div class="proj__header">
-            <span class="proj__name">Industrial IoT Data Logger</span>
-            <span class="proj__cat cat-industrial">Industrial</span>
-          </div>
-          <div class="proj__desc">Multi-input industrial logger supporting RS485/Modbus, 4–20mA, and 0–10V signals — live TFT display with real-time MQTT cloud synchronisation.</div>
-          <div class="proj__tech">ESP32 · RS485 · 4–20mA · 0–10V ADC · ADS1115 · MQTT · Cloud Sync</div>
-        </div>
-
-        <div class="proj__item">
-          <div class="proj__header">
-            <span class="proj__name">ECG Monitoring System</span>
-            <span class="proj__cat cat-medical">Medical</span>
-          </div>
-          <div class="proj__desc">nRF52840-based ECG monitor — physiological signal acquisition with lead-off detection, firmware signal filtering, and real-time BLE GATT streaming to a mobile app.</div>
-          <div class="proj__tech">nRF52840 · AD8232 · MAX30100 · DS18B20 · BLE 5.0 · ADC · Signal Conditioning</div>
-        </div>
-      </div>
+      <div class="section__title">Open Source Projects</div>
+      <ul class="exp__bullets">
+        <li><strong>arduino-nrf54</strong> — Arduino core for the Nordic nRF54L15 on nrfx + CMSIS (Serial, SPI, I2C, ADC, PWM, WDT, TRNG, low-power idle, BLE controller bring-up), validated on an nRF54L15-DK.</li>
+        <li><strong>tinykernel</strong> — preemptive RTOS for Cortex-M3 written from scratch: O(1) priority-bitmap scheduler, PendSV context switch, semaphores and mutexes, with host tests against an independent Python model.</li>
+      </ul>
     </div>
-
     <!-- Education -->
     <div class="section">
       <div class="section__title">Education</div>

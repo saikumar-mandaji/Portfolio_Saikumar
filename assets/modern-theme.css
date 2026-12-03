@@ -649,12 +649,7 @@ body::before {
 /* ---- Open Source ---- */
 .oss__card { text-decoration: none; color: inherit; }
 .oss__card .blog__excerpt { -webkit-line-clamp: 3; }
-.oss__heading { margin: 0.5rem 0 1rem; }
-.blog__grid + .container .oss__heading { margin-top: 2.5rem; }
-.oss--merged { color: #22c55e; }
-.oss--open   { color: #f59e0b; }
-.blog__card:has(.oss--merged) { border-left-color: #22c55e; }
-.blog__card:has(.oss--open)   { border-left-color: #f59e0b; }
+
 
 /* ---- Reduced motion ---- */
 @media (prefers-reduced-motion: reduce) {
@@ -668,3 +663,12 @@ body::before {
 
 /* ---- Footer ---- */
 .footer { padding-top: 1rem; }
+
+/* ---- Contact (no form) ---- */
+.contact__container--simple { grid-template-columns: 1fr !important; max-width: 820px; row-gap: 1.5rem; text-align: left; }
+.contact__lead { color: var(--text-color); line-height: 1.7; }
+.contact__cards { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+@media screen and (min-width: 600px) { .contact__cards { grid-template-columns: repeat(2, 1fr); } }
+.contact__cards .contact__subtitle { overflow-wrap: anywhere; }
+.contact__cards .contact__information { margin-bottom: 0; text-decoration: none; }
+.contact__cta { justify-self: start; }
